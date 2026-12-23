@@ -57,6 +57,24 @@ static void giveItem(uintptr_t player,int id){
     call<void>(G+0x6fa610,(void*)ctx,player,6);
 }
 
+// Silly stuff: resized spawns and low gravity.
+static bool scaleOn=false,gravityOn=false; static float zombieSize=2.0f,gravity=1.6f;
+
+// The spawner hands us the wrong "face" of the object for scaling, so try the likely
+// offsets and only trust one that reports the position we just put it at.
+static void scaleSpawn(uintptr_t o,const Vec3& at){
+    static auto setScale=(void(*)(void*,const Vec3*))GetProcAddress((HMODULE)E_,"?SetLocalScale@IControlObject@@QEAAXAEBVvec3@@@Z");
+    auto ok=[](uintptr_t p){ MEMORY_BASIC_INFORMATION m; return p>0x10000&&VirtualQuery((void*)p,&m,sizeof m)&&m.State==MEM_COMMIT&&!(m.Protect&(PAGE_NOACCESS|PAGE_GUARD)); };
+    for(uintptr_t back:{0x10,0x28,0x18,0x0}){
+        uintptr_t c=o-back;
+        if(!ok(c+8)||!ok(rd(c+8)+0xe8)||!ok(rd(rd(c+8)+0xe8)))continue;
+        Vec3 p{}; getPos((void*)c,&p);
+        float dx=p.x-at.x,dy=p.y-at.y,dz=p.z-at.z;
+        if(setScale&&dx*dx+dy*dy+dz*dz<4){ Vec3 s{zombieSize,zombieSize,zombieSize}; setScale((void*)c,&s); return; }
+    }
+    status="Spawned, but couldn't resize it";
+}
+
 static void spawnHuman(uintptr_t level,uintptr_t player,const char* name){
     static uintptr_t rtti=0;
     if(!rtti)rtti=findRtti(".?AV?$CRTTIGameScript@VHumanAI@@@@");
@@ -75,6 +93,7 @@ static void spawnHuman(uintptr_t level,uintptr_t player,const char* name){
     call<void>(E_+0x252340,o,level+0x10);
     call<void>(G+0x1103880,o-0x10,1.0f);
     call<void>(G+0x181e50,base);
+    if(scaleOn)scaleSpawn(o,pos);
 }
 
 static void explode(uintptr_t player){
@@ -92,6 +111,26 @@ static void explode(uintptr_t player){
 static bool alive(uintptr_t o){ return o&&rd(rd(o+8)+0xe8); }
 typedef uintptr_t(*Tick_t)(void*); static Tick_t oTick;
 #include "economy.h"
+// FOV goes through the engine's own exported functions. No magic addresses this time.
+static bool fovOn=false; static float fovValue=90;
+static void updateFov(uintptr_t level){
+    static auto camera=(void*(*)(void*))GetProcAddress((HMODULE)E_,"?GetActiveCamera@ILevel@@QEBAPEAVIBaseCamera@@XZ");
+    static auto get=(float(*)(void*))GetProcAddress((HMODULE)E_,"?GetFOV@IBaseCamera@@QEAAMXZ");
+    static auto set=(void(*)(void*,float))GetProcAddress((HMODULE)E_,"?SetFOV@IBaseCamera@@QEAAXM@Z");
+    static bool applied=false; static float original=0;
+    if((!fovOn&&!applied)||!level||!camera||!get||!set)return;
+    void* cam=camera((void*)level); if(!cam)return;
+    if(fovOn){ if(!applied){ original=get(cam); applied=true; } set(cam,fovValue); }
+    else{ set(cam,original); applied=false; }
+}
+static void updateGravity(uintptr_t level){
+    static auto enable=(void(*)(void*,bool))GetProcAddress((HMODULE)E_,"?NonDefaultGravityEnable@ILevel@@QEAAX_N@Z");
+    static auto set=(void(*)(void*,int,const Vec3*))GetProcAddress((HMODULE)E_,"?SetNonDefaultGravity@ILevel@@QEAAXHAEBVvec3@@@Z");
+    static bool applied=false;
+    if((!gravityOn&&!applied)||!level||!enable||!set)return;
+    if(gravityOn){ Vec3 g{0,-gravity,0}; for(int i=0;i<3;i++)set((void*)level,i,&g); }
+    enable((void*)level,gravityOn); applied=gravityOn;
+}
 static uintptr_t hkTick(void* self){ // runs on the game thread
     std::vector<Cmd> todo; { std::lock_guard<std::mutex> l(qlock); todo.swap(queue_); }
     if(!todo.empty()){
@@ -106,7 +145,11 @@ static uintptr_t hkTick(void* self){ // runs on the game thread
             else for(int i=0;i<c.qty;i++){ if(c.type==ITEM)giveItem(player,c.id); else spawnHuman(level,player,c.name); }
         }
     }
-    return oTick(self);
+    uintptr_t r=oTick(self);
+    uintptr_t level=rd(rd(rd(G+0x1c16348)+0x540)+0xb0);
+    updateFov(level); // after the game, so it can't overwrite us
+    updateGravity(level);
+    return r;
 }
 
 typedef uintptr_t U;

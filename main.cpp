@@ -126,7 +126,7 @@ static void playerSection(){
     ImGui::SeparatorText("Movement");
     drawStat(speed); drawStat(jump);
     ImGui::SeparatorText("View");
-    ImGui::Checkbox("FOV changer",&fovOn); ImGui::SliderFloat("FOV",&fovValue,-20,100,"%.0f");
+    ImGui::Checkbox("FOV changer",&fovOn); ImGui::SliderFloat("FOV",&fovValue,40,130,"%.0f deg");
     ImGui::SeparatorText("Fly mode");
     ImGui::Checkbox("Fly (G)",&flying);
     ImGui::SliderFloat("Fly speed",&flySpeed,0.25f,3.0f,"%.2fx");
@@ -145,6 +145,13 @@ static void applyShape(){
     s.WindowTitleAlign=classic?def.WindowTitleAlign:ImVec2(0.5f,0.5f);
     s.SeparatorTextBorderSize=classic?def.SeparatorTextBorderSize:1;
 }
+static void funSection(){
+    ImGui::SeparatorText("Zombie size");
+    ImGui::Checkbox("Resize spawns",&scaleOn); ImGui::SliderFloat("Size",&zombieSize,0.2f,4.0f,"%.2fx");
+    ImGui::TextWrapped("Only changes things you spawn while this is ticked.");
+    ImGui::SeparatorText("Gravity");
+    ImGui::Checkbox("Moon gravity",&gravityOn); ImGui::SliderFloat("Gravity",&gravity,0.5f,9.8f,"%.1f");
+}
 static void draw(){
     applyShape();
     ImGui::SetNextWindowSize(ImVec2(440,0),ImGuiCond_FirstUseEver);
@@ -152,12 +159,13 @@ static void draw(){
     ImGui::Text("Status: %s",status);
     ImGui::Checkbox("Classic look",&classic);
     ImGui::PushItemWidth(-130);
-    if(classic){ itemSection(); entitySection(); moneySection(); playerSection(); ImGui::SeparatorText("Hotkeys"); drawBinds(); }
+    if(classic){ itemSection(); entitySection(); moneySection(); playerSection(); funSection(); ImGui::SeparatorText("Hotkeys"); drawBinds(); }
     else if(ImGui::BeginTabBar("tabs")){
         if(ImGui::BeginTabItem("Weapons & Items")){ itemSection(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Spawns")){ entitySection(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Inventory")){ moneySection(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Player")){ playerSection(); ImGui::EndTabItem(); }
+        if(ImGui::BeginTabItem("Fun")){ funSection(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Hotkeys")){ drawBinds(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
@@ -174,7 +182,7 @@ static void saveSettings(){
     fprintf(f,"main %d %d %d %d %d %d %d %d\n",itemId,itemQty,entQty,money,coins,craft,repeatMs,(int)classic);
     fprintf(f,"float %f %f %f\n",flySpeed,speed.value,jump.value);
     fprintf(f,"name %s\n",entName);
-    fprintf(f,"fov %f\n",fovValue);
+    fprintf(f,"fovdeg %f\n",fovValue);
     fprintf(f,"rate %f\n",fireRate);
     for(int i=0;i<IM_ARRAYSIZE(binds);i++)fprintf(f,"key %d %d\n",i,binds[i].key);
     for(int i:favItems)fprintf(f,"item %s\n",ITEMS[i].name);
@@ -191,7 +199,7 @@ static void loadSettings(HMODULE self){
         line[strcspn(line,"\r\n")]=0; int c=0;
         if(sscanf(line,"main %d %d %d %d %d %d %d %d",&itemId,&itemQty,&entQty,&money,&coins,&craft,&repeatMs,&c)==8)classic=c!=0;
         else if(sscanf(line,"float %f %f %f",&flySpeed,&speed.value,&jump.value)==3){}
-        else if(sscanf(line,"fov %f",&fovValue)==1){}
+        else if(sscanf(line,"fovdeg %f",&fovValue)==1){}
         else if(sscanf(line,"rate %f",&fireRate)==1){}
         else if(!strncmp(line,"key ",4)){ int i,k; if(sscanf(line+4,"%d %d",&i,&k)==2&&i>=0&&i<IM_ARRAYSIZE(binds))binds[i].key=k; }
         else if(!strncmp(line,"name ",5))snprintf(entName,sizeof entName,"%.255s",line+5);
@@ -226,6 +234,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
 static DWORD WINAPI unloadThread(LPVOID){
     PostThreadMessageW(mouseThreadId,WM_QUIT,0,0);
     WaitForSingleObject(mouseThread,2000); CloseHandle(mouseThread);
+    Sleep(200); // one more game tick to put the FOV back
     MH_DisableHook(MH_ALL_HOOKS);
     Sleep(1000);
     MH_Uninitialize();
@@ -258,7 +267,7 @@ static HRESULT WINAPI hkPresent(IDXGISwapChain* sc,UINT a,UINT b){
         pollHotkeys(!unloading&&GetForegroundWindow()==wnd);
         updateFly(GetForegroundWindow()==wnd);
         pollBinds(!unloading&&GetForegroundWindow()==wnd);
-        updateStat(speed); updateStat(jump); updateFov();
+        updateStat(speed); updateStat(jump);
         updateAutoFire(!unloading&&!menu&&GetForegroundWindow()==wnd);
         static bool menuWas=false; if(menuWas&&!menu)saveSettings(); menuWas=menu;
         ImGui::GetIO().MouseDrawCursor=menu;

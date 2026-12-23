@@ -69,3 +69,10 @@ Settings are saved to `LzInternal.ini` next to the DLL.
 ## Credits
 
 Rebuilt using an existing DL1 spawner and two other internals as reference. Uses [Dear ImGui](https://github.com/ocornut/imgui) and [MinHook](https://github.com/TsudaKageyu/minhook).
+
+## VERSION 2.0 UPDATE:
+
+Added a new FUN tab which features the following:
+
+- Entity scale (entities which are spawned by the menu, not world entities)
+- Gravity options (only 2 options right now being moon gravity and a custom gravity slider) (send those zombies into space!)

@@ -1,16 +1,7 @@
 // FOV slider, "All cheats off" and rebindable toggle hotkeys.
 #pragma once
-static float fovValue=10, fovOriginal=0; static bool fovOn=false, fovApplied=false;
-static void updateFov(){ // once per frame
-    if(!fovOn&&!fovApplied)return;
-    uintptr_t a=safe(E_+0xA3F390), b=a?safe(a+0xC0):0;
-    if(!b||!readable(b+0xB4,4)){ fovApplied=false; return; }
-    float* f=(float*)(b+0xB4);
-    if(fovOn){ if(!fovApplied){ fovOriginal=*f; fovApplied=true; } *f=fovValue; }
-    else{ *f=fovOriginal; fovApplied=false; }
-}
 static void cheatsOff(){
-    autoFire=false; flying=false; rapidFire=false; infiniteAmmo=false; fovOn=false; speed.on=jump.on=false;
+    autoFire=false; flying=false; rapidFire=false; infiniteAmmo=false; fovOn=false; scaleOn=false; gravityOn=false; speed.on=jump.on=false;
     for(auto& p:patches)if(p.on){ p.on=false; setPatch(p,false); }
 }
 static void flipPatch(const char* label){
