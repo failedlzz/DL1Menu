@@ -267,7 +267,7 @@ static HRESULT WINAPI hkPresent(IDXGISwapChain* sc,UINT a,UINT b){
         pollHotkeys(!unloading&&GetForegroundWindow()==wnd);
         updateFly(GetForegroundWindow()==wnd);
         pollBinds(!unloading&&GetForegroundWindow()==wnd);
-        updateStat(speed); updateStat(jump);
+        updateBoost(!unloading&&!menu&&GetForegroundWindow()==wnd);
         updateAutoFire(!unloading&&!menu&&GetForegroundWindow()==wnd);
         static bool menuWas=false; if(menuWas&&!menu)saveSettings(); menuWas=menu;
         ImGui::GetIO().MouseDrawCursor=menu;

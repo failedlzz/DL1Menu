@@ -60,19 +60,24 @@ static void giveItem(uintptr_t player,int id){
 // Silly stuff: resized spawns and low gravity.
 static bool scaleOn=false,gravityOn=false; static float zombieSize=2.0f,gravity=1.6f;
 
-// The spawner hands us the wrong "face" of the object for scaling, so try the likely
-// offsets and only trust one that reports the position we just put it at.
-static void scaleSpawn(uintptr_t o,const Vec3& at){
+// The game rolls a random size between two fields when a character finishes loading,
+// which steamrolled our first attempt. So rig the roll, then keep nagging for a few seconds.
+struct Resize{ uintptr_t obj,vtbl; float size; ULONGLONG until; };
+static std::vector<Resize> resizing;
+static void rigScale(uintptr_t o){
+    for(int off:{0xAB4,0xAB8,0xAC0,0xAC4})*(float*)(o+off)=zombieSize; // min, max, current, replicated
+}
+static void applyResizes(){ // once per game tick
     static auto setScale=(void(*)(void*,const Vec3*))GetProcAddress((HMODULE)E_,"?SetLocalScale@IControlObject@@QEAAXAEBVvec3@@@Z");
-    auto ok=[](uintptr_t p){ MEMORY_BASIC_INFORMATION m; return p>0x10000&&VirtualQuery((void*)p,&m,sizeof m)&&m.State==MEM_COMMIT&&!(m.Protect&(PAGE_NOACCESS|PAGE_GUARD)); };
-    for(uintptr_t back:{0x10,0x28,0x18,0x0}){
-        uintptr_t c=o-back;
-        if(!ok(c+8)||!ok(rd(c+8)+0xe8)||!ok(rd(rd(c+8)+0xe8)))continue;
-        Vec3 p{}; getPos((void*)c,&p);
-        float dx=p.x-at.x,dy=p.y-at.y,dz=p.z-at.z;
-        if(setScale&&dx*dx+dy*dy+dz*dz<4){ Vec3 s{zombieSize,zombieSize,zombieSize}; setScale((void*)c,&s); return; }
+    if(!setScale){ resizing.clear(); return; }
+    ULONGLONG now=GetTickCount64();
+    for(size_t i=0;i<resizing.size();){
+        Resize& r=resizing[i]; MEMORY_BASIC_INFORMATION m;
+        bool there=VirtualQuery((void*)r.obj,&m,sizeof m)&&m.State==MEM_COMMIT&&!(m.Protect&(PAGE_NOACCESS|PAGE_GUARD))
+            &&rd(r.obj-0x10)==r.vtbl&&*(float*)(r.obj+0xAB4)==r.size; // still the same guy, not recycled memory
+        if(!there||now>r.until){ resizing.erase(resizing.begin()+i); continue; }
+        Vec3 v{r.size,r.size,r.size}; setScale((void*)(r.obj-0x10),&v); i++;
     }
-    status="Spawned, but couldn't resize it";
 }
 
 static void spawnHuman(uintptr_t level,uintptr_t player,const char* name){
@@ -85,6 +90,7 @@ static void spawnHuman(uintptr_t level,uintptr_t player,const char* name){
     Vec3 pos{}; getPos((void*)player,&pos);
     uintptr_t o=call<uintptr_t>(E_+0x253a30,level+0x10,rtti,(uintptr_t)0,&str);
     if(!o){ status="CreateObject failed (check the name)"; return; }
+    if(scaleOn)rigScale(o); // before the game gets a chance to roll its own
     *(uint8_t*)(o+0x8e5)=0; *(uint8_t*)(o+0x15ad)=1; *(uint32_t*)(o+0xe40)=0;
     alignas(16) float m[16]={}; alignas(16) float basis[4]={0,0,0,1}; Vec3 zero{};
     call<void>(G+0x1131450,(void*)m,(void*)basis,&zero,&pos);
@@ -93,7 +99,7 @@ static void spawnHuman(uintptr_t level,uintptr_t player,const char* name){
     call<void>(E_+0x252340,o,level+0x10);
     call<void>(G+0x1103880,o-0x10,1.0f);
     call<void>(G+0x181e50,base);
-    if(scaleOn)scaleSpawn(o,pos);
+    if(scaleOn){ resizing.push_back({o,rd(o-0x10),zombieSize,GetTickCount64()+5000}); status="Spawned, resized"; }
 }
 
 static void explode(uintptr_t player){
@@ -149,6 +155,7 @@ static uintptr_t hkTick(void* self){ // runs on the game thread
     uintptr_t level=rd(rd(rd(G+0x1c16348)+0x540)+0xb0);
     updateFov(level); // after the game, so it can't overwrite us
     updateGravity(level);
+    applyResizes();
     return r;
 }
 

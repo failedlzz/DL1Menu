@@ -1,23 +1,31 @@
 // Speed and jump sliders, favourites, and saved settings.
 #pragma once
-struct Stat{ const char* label; uint32_t off[4]; float value,max,original; bool on,applied; };
-static Stat speed={"Speed hack",{0xD0,0,0x1388,8},9,30,0,false,false};
-static Stat jump ={"High jump",{0xD0,0,0x14F0,8},3,30,0,false,false};
+struct Stat{ const char* label; float value,max; bool on; };
+static Stat speed={"Speed hack",1.5f,3,false};
+static Stat jump ={"High jump",2,4,false};
 
-static float* statPtr(const Stat& s){
-    uintptr_t p=G+0x1c11278;
-    for(uint32_t o:s.off){ uintptr_t n=safe(p); if(!n)return nullptr; p=n+o; }
-    return readable(p,4)?(float*)p:nullptr;
-}
-static void updateStat(Stat& s){ // once per frame; restores the old value when switched off
-    if(!s.on&&!s.applied)return;
-    float* f=statPtr(s); if(!f){ s.applied=false; return; }
-    if(s.on){ if(!s.applied){ s.original=*f; s.applied=true; } *f=s.value; }
-    else{ *f=s.original; s.applied=false; }
+// The old speed/jump addresses were duds. Fly can move us just fine, so cheat that way:
+// see how far the game moved you this frame, then shove you a bit further.
+static void updateBoost(bool input){ // once per frame
+    static float last[3]; static bool have=false; static uintptr_t lastObj=0; static ULONGLONG jumpUntil=0;
+    uintptr_t o=flyObj;
+    if((!speed.on&&!jump.on)||flying||!o||!readable(o+0xBC,12)){ have=false; return; }
+    float* pos=(float*)(o+0xBC);
+    if(input&&(GetAsyncKeyState(VK_SPACE)&0x8000))jumpUntil=GetTickCount64()+600;
+    if(have&&o==lastObj){
+        float dx=pos[0]-last[0], dy=pos[1]-last[1], dz=pos[2]-last[2];
+        if(dx*dx+dy*dy+dz*dz<4){ // anything bigger is a teleport or a load, hands off
+            float s=speed.value<speed.max?speed.value:speed.max, j=jump.value<jump.max?jump.value:jump.max;
+            if(speed.on&&input){ pos[0]+=dx*(s-1); pos[2]+=dz*(s-1); }
+            if(jump.on&&dy>0&&GetTickCount64()<jumpUntil)pos[1]+=dy*(j-1);
+        }
+    }
+    memcpy(last,pos,sizeof last); have=true; lastObj=o;
 }
 static void drawStat(Stat& s){
+    if(s.value>s.max)s.value=s.max; // old .ini files still think 9x is a thing
     ImGui::PushID(s.label);
-    ImGui::Checkbox(s.label,&s.on); ImGui::SliderFloat("Value",&s.value,1,s.max,"%.1f");
+    ImGui::Checkbox(s.label,&s.on); ImGui::SliderFloat("Multiplier",&s.value,1,s.max,"%.1fx");
     ImGui::PopID();
 }
 
