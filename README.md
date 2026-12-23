@@ -1,0 +1,71 @@
+# Lz's Internal
+
+An ImGui menu for Dying Light 1. Spawn stuff, edit money and toggle some cheats.
+
+It's made for offline play. Please don't use it on other people.
+
+## Features
+
+- Spawn items and entities (by ID/name or from a searchable list, with favourites)
+- Set money, Hellraid cash and crafting item amounts
+- Free crafting, no crafting waste, instant lockpicking
+- God mode, unlimited ammo, shoot without ammo, rapid fire, no recoil
+- Unbreakable melee, weapon duplication, weapons in safe zones
+- No grabs, unlimited breath, infinite grapple
+- Fly mode, speed hack, high jump, FOV changer
+- Hold to fire (might be broken with melee weapons)
+- Rebindable hotkeys, all cheats off and unload buttons
+
+## Requirements
+
+To play:
+
+- Dying Light 1 on 64-bit Windows, running in DX11
+- A DLL injector
+
+To build:
+
+- Visual Studio with the "Desktop development with C++" workload
+- [CMake](https://cmake.org/download/) 3.20 or newer, added to your PATH
+- [Git](https://git-scm.com/downloads)
+- An internet connection for the first build (it downloads ImGui and MinHook)
+
+It only works with the game version it was made for, so an update can break it.
+
+## Building
+
+Double-click `build.bat`.
+
+Or do it by hand from the project folder:
+
+```
+cmake -B build -A x64
+cmake --build build --config Release
+```
+
+The DLL ends up in `build\Release\DL1_Menu.dll`.
+
+If the build acts weird, delete the `build` folder and try again. Your settings file lives in there if you inject from it, so back that up first.
+
+## Usage
+
+Start the game, load your save and inject the DLL. Back up your save first.
+
+- Insert: show/hide the menu
+- F2 / F3: spawn the typed item / entity
+- F4 / F5: spawn the selected item / entity from the list
+- G: fly (WASD to move, Space up, Shift down)
+- F6: god mode
+- F7: unlimited ammo
+- F8: speed hack
+- F9: high jump
+- F11: hold to fire
+- End: all cheats off
+
+F6 to F11 and End can be changed in the Hotkeys tab. Holding F2-F5 keeps spawning.
+
+Settings are saved to `LzInternal.ini` next to the DLL.
+
+## Credits
+
+Rebuilt using an existing DL1 spawner and two other internals as reference. Uses [Dear ImGui](https://github.com/ocornut/imgui) and [MinHook](https://github.com/TsudaKageyu/minhook).
