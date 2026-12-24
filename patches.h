@@ -64,7 +64,7 @@ static void toggle(const char* label){
     bool found=true,on=false;
     for(auto& p:patches)if(!strcmp(p.label,label)){ found=found&&p.at; on=on||p.on; }
     ImGui::BeginDisabled(!found);
-    if(ImGui::Checkbox(label,&on))for(auto& p:patches)if(!strcmp(p.label,label)){ p.on=on; setPatch(p,on); }
+    if(Toggle(label,&on))for(auto& p:patches)if(!strcmp(p.label,label)){ p.on=on; setPatch(p,on); }
     ImGui::EndDisabled();
     if(!found){ ImGui::SameLine(); ImGui::TextUnformatted("(not found)"); }
 }

@@ -1,6 +1,6 @@
 #pragma once
 static void cheatsOff(){
-    autoFire=false; flying=false; rapidFire=false; infiniteAmmo=false; fovOn=false; scaleOn=false; gravityOn=false; discoOn=false; speed.on=jump.on=false;
+    autoFire=false; flying=false; rapidFire=false; fovOn=false; scaleOn=false; gravityOn=false; speed.on=jump.on=false;
     for(auto& p:patches)if(p.on){ p.on=false; setPatch(p,false); }
 }
 static void flipPatch(const char* label){

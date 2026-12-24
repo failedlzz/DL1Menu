@@ -24,7 +24,7 @@ static void updateBoost(bool input){
 static void drawStat(Stat& s){
     if(s.value>s.max)s.value=s.max; // old .ini files still think 9x is a thing
     ImGui::PushID(s.label);
-    ImGui::Checkbox(s.label,&s.on); ImGui::SliderFloat("Multiplier",&s.value,1,s.max,"%.1fx");
+    Toggle(s.label,&s.on); ImGui::SliderFloat("Multiplier",&s.value,1,s.max,"%.1fx");
     ImGui::PopID();
 }
 

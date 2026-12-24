@@ -5,7 +5,7 @@ enum{ITEM,ENTITY,BOOM,MONEY,COINS,CRAFT,XP};
 struct Cmd{int type,id,qty;char name[256];};
 static std::mutex qlock; static std::vector<Cmd> queue_;
 static const char* status="Ready";
-static bool rapidFire=false,infiniteAmmo=false;
+static bool rapidFire=false;
 static uintptr_t G,E_;
 static void push(const Cmd& c){ std::lock_guard<std::mutex> l(qlock); if(queue_.size()<32)queue_.push_back(c); }
 template<class R,class...A> static R call(uintptr_t fn,A...a){ return ((R(*)(A...))fn)(a...); }
@@ -136,31 +136,6 @@ static void updateGravity(uintptr_t level){
     if(gravityOn){ Vec3 g{0,-gravity,0}; for(int i=0;i<3;i++)set((void*)level,i,&g); }
     enable((void*)level,gravityOn); applied=gravityOn;
 }
-// Disco sun. The most important feature in this whole project.
-static bool discoOn=false,discoPink=false; static float discoSpeed=0.5f,discoBright=1.0f;
-typedef void(*SunSet_t)(void*,const Vec3*); static SunSet_t oSunSet;
-static Vec3 discoColour(){
-    float t=(float)((GetTickCount64()%100000)/1000.0)*discoSpeed*6.2831853f;
-    auto wave=[&](float shift){ return 0.5f+0.5f*sinf(t+shift); };
-    Vec3 c{wave(0),wave(2.094f),wave(4.189f)};
-    if(discoPink)c={1.0f, 0.1f+0.4f*wave(0), 0.45f+0.4f*wave(1.5f)};
-    c.x*=discoBright; c.y*=discoBright; c.z*=discoBright;
-    return c;
-}
-// The weather keeps repainting the sun behind our back, so we intercept the paintbrush.
-static void hkSunSet(void* level,const Vec3* wanted){
-    Vec3 c=discoColour(); oSunSet(level,discoOn?&c:wanted);
-}
-static void updateDisco(uintptr_t level){
-    static auto get=(Vec3*(*)(void*,Vec3*))GetProcAddress((HMODULE)E_,"?GetSunColor@ILevel@@QEAA?AVvec3@@XZ");
-    auto set=oSunSet;
-    static uintptr_t who=0; static Vec3 original{};
-    if((!discoOn&&!who)||!level||!get||!set)return;
-    if(!discoOn){ if(who==level)set((void*)level,&original); who=0; return; }
-    if(who!=level){ get((void*)level,&original); who=level; }
-    Vec3 c=discoColour();
-    set((void*)level,&c);
-}
 static uintptr_t hkTick(void* self){
     std::vector<Cmd> todo; { std::lock_guard<std::mutex> l(qlock); todo.swap(queue_); }
     if(!todo.empty()){
@@ -181,18 +156,12 @@ static uintptr_t hkTick(void* self){
     updateFov(level); // after the game, so it can't overwrite us
     updateGravity(level);
     applyResizes();
-    updateDisco(level);
     return r;
 }
 
 typedef uintptr_t U;
 typedef double(*Rate_t)(U,U,U,U); static Rate_t oRate;
 static double hkRate(U a,U b,U c,U d){ double r=oRate(a,b,c,d); return rapidFire?0.0:r; }
-typedef U(*Ammo_t)(U,U,U,U,U,float*,U,U); static Ammo_t oAmmo;
-static U hkAmmo(U a,U b,U c,U d,U e,float* v,U g,U h){
-    if(infiniteAmmo&&(!v||(v[0]==0&&v[1]==0&&v[2]==0)))h=0;
-    return oAmmo(a,b,c,d,e,v,g,h);
-}
 
 static void initGame(uintptr_t game,HMODULE engine){
     G=game; E_=(uintptr_t)engine;
@@ -200,5 +169,4 @@ static void initGame(uintptr_t game,HMODULE engine){
     if(!getPos){ status="Unsupported game version"; return; }
     MH_CreateHook((void*)(E_+0x5db200),(void*)hkTick,(void**)&oTick);
     MH_CreateHook((void*)(G+0xd9f770),(void*)hkRate,(void**)&oRate);
-    MH_CreateHook((void*)(G+0xb9eef0),(void*)hkAmmo,(void**)&oAmmo);
 }

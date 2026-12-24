@@ -17,6 +17,6 @@ static void addXp(int category,int amount){
     if(!skillEntry(category)){ status="XP: that skill isn't available"; return; }
     int cat=category;
     typedef bool(*AddXp_t)(uintptr_t,int,bool,int*,bool);
-    bool ok=((AddXp_t)(G+0xC3F3F0))(skillData(),amount,true,&cat,false);
+    bool ok=((AddXp_t)(G+0xC3F3F0))(skillData(),amount,true,&cat,cat==3); // survivor XP needs the secret handshake
     status=ok?"XP added":"XP refused (maxed or locked)";
 }
