@@ -88,4 +88,4 @@ Added a new FUN tab which features the following:
 
 - Properly name the skills in the Inventory menu so you know what you're adding XP to
 - Fix the sun colour changer so it works consistently rather than not at all
-- Work out how the game writes XP to agility (skill 3) and why adding XP normally doesn't work
+- Work out how the game writes XP to survivor level (skill 3) and why adding XP normally doesn't work
