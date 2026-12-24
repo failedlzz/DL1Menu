@@ -89,3 +89,18 @@ Added a new FUN tab which features the following:
 - Properly name the skills in the Inventory menu so you know what you're adding XP to
 - Fix the sun colour changer so it works consistently rather than not at all
 - Work out how the game writes XP to survivor level (skill 3) and why adding XP normally doesn't work
+
+## VERSION 2.2:
+
+- Menu overhaul (this was gonna be pushed out before but I don't know how to work with imGui properly so it looked shit :/)
+- Skill 3 (Survivor) now accepts adding XP like the others
+- Watermark of "Lz's Internal" added to the top left of the screen
+- Toggled modules list defaulting to top right
+- Both the watermark and the module list can be toggled on the settings page
+- Unload button moved to the settings page
+- Stability fixes to stop crashes that occured when entering the elevator in the tower
+
+## TO DO FOR VERSION 3.0:
+
+- Add world modifier options (I need more work learning how the game controls weather and the colour of the sun)
+- More entity scaling options (scaling on all axises rather than just a fixed size increase)
