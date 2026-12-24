@@ -1,0 +1,48 @@
+Lz's Internal Attribution Licence (LIAL) v1.0
+
+Copyright (c) 2026 FailedLzz (Lz). All rights reserved.
+
+This licence applies to the original work contained within the Lz's Internal project, including its source code, original implementations, menu design and project branding, unless otherwise stated.
+
+1. Permissions
+
+You are permitted to:
+
+- View, study and learn from the source code.
+- Recreate individual features, functions and implementations in your own projects.
+- Modify portions of the source code for personal use.
+- Use ideas and techniques demonstrated within the project as inspiration for your own work.
+
+2. Attribution
+
+If you use, reproduce or adapt any substantial portion of the original source code, appropriate credit must be given.
+Credit should identify the original project as **Lz's Internal** and include a link to the original repository:
+
+https://github.com/failedlzz/DL1Menu
+
+You must not claim that original work taken from this project was independently created by you.
+You are welcome to build upon the ideas and implementations found here, but please give credit where it is due.
+
+3. Redistribution and Ownership
+
+You may not redistribute the complete project, or a substantially identical copy of it, under your own name or present it as your original creation.
+You may not remove existing copyright notices, attribution or licence information from redistributed portions of the original source code.
+You may create your own projects using individual components, provided the attribution requirements above are followed.
+
+4. Original Work and Third-Party Contributions
+
+The name **Lz's Internal**, its original branding, menu design and features independently developed by FailedLzz remain the intellectual property of their respective rights holders.
+Not every function, technique or feature present in this project is claimed as original work.
+Some implementations, techniques and functionality are based on existing work, community research, publicly available information or concepts developed by other individuals.
+Credit and ownership of those contributions remain with their respective original creators. FailedLzz does not claim ownership of work that belongs to others.
+Where third-party code or libraries are included, their respective licences and attribution requirements take precedence over this licence.
+
+5. Disclaimer
+
+This project is provided "as is", without warranties or guarantees of any kind.
+FailedLzz is not responsible for modifications, redistribution, misuse or any consequences resulting from the use of this project or derivatives of it.
+
+6. General Terms
+
+By using, copying, modifying or redistributing material covered by this licence, you agree to follow its terms.
+If you do not agree with these terms, you may not use or redistribute the original work under the permissions granted by this licence.
