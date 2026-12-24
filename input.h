@@ -1,4 +1,3 @@
-// Stops the game reading mouse/keyboard while the menu is open.
 #pragma once
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>

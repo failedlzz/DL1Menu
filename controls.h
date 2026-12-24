@@ -1,7 +1,6 @@
-// FOV slider, "All cheats off" and rebindable toggle hotkeys.
 #pragma once
 static void cheatsOff(){
-    autoFire=false; flying=false; rapidFire=false; infiniteAmmo=false; fovOn=false; scaleOn=false; gravityOn=false; speed.on=jump.on=false;
+    autoFire=false; flying=false; rapidFire=false; infiniteAmmo=false; fovOn=false; scaleOn=false; gravityOn=false; discoOn=false; speed.on=jump.on=false;
     for(auto& p:patches)if(p.on){ p.on=false; setPatch(p,false); }
 }
 static void flipPatch(const char* label){
@@ -17,12 +16,14 @@ static Bind binds[]={
     {"High jump",VK_F9,[]{ jump.on=!jump.on; },false},
     {"All cheats off",VK_END,[]{ cheatsOff(); },false},
     {"Hold to fire",VK_F11,[]{ autoFire=!autoFire; },false},
+    {"Save teleport spot",VK_HOME,[]{ saveSpot(""); },false},
+    {"Teleport to selected spot",VK_NEXT,[]{ warp(); },false},
 };
 static int capturing=-1;
 
 static bool keyDown(int k){ return (GetAsyncKeyState(k)&0x8000)!=0; }
 static void pollBinds(bool focused){
-    if(capturing>=0){ // wait for the next key press; ESC clears the binding
+    if(capturing>=0){
         static bool armed=false; int hit=0;
         for(int k=8;k<255;k++){
             bool taken=k==VK_INSERT||(k>=VK_F2&&k<=VK_F5)||k=='G'||(k>=VK_SHIFT&&k<=VK_MENU)||(k>=VK_LSHIFT&&k<=VK_RMENU);
@@ -43,7 +44,7 @@ static void drawBinds(){
         char name[64]="none";
         if(binds[i].key){
             LONG sc=(LONG)MapVirtualKeyA(binds[i].key,MAPVK_VK_TO_VSC)<<16;
-            if(binds[i].key>=VK_PRIOR&&binds[i].key<=VK_DELETE)sc|=1<<24; // End, Home, arrows
+            if(binds[i].key>=VK_PRIOR&&binds[i].key<=VK_DELETE)sc|=1<<24;
             GetKeyNameTextA(sc,name,sizeof name);
         }
         ImGui::PushID(i);

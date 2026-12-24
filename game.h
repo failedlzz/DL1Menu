@@ -1,7 +1,7 @@
-// Game calls, reconstructed from the original DLL's disassembly.
 #pragma once
+#include <cmath>
 struct Vec3{float x,y,z;};
-enum{ITEM,ENTITY,BOOM,MONEY,COINS,CRAFT};
+enum{ITEM,ENTITY,BOOM,MONEY,COINS,CRAFT,XP};
 struct Cmd{int type,id,qty;char name[256];};
 static std::mutex qlock; static std::vector<Cmd> queue_;
 static const char* status="Ready";
@@ -13,7 +13,6 @@ static uintptr_t rd(uintptr_t p){ return p?*(uintptr_t*)p:0; }
 
 typedef Vec3*(*GetPos_t)(void*,Vec3*); static GetPos_t getPos;
 
-// Find the game's RTTI object for a class from its MSVC type name.
 static uintptr_t findRtti(const char* name){
     auto* nt=(IMAGE_NT_HEADERS*)(G+((IMAGE_DOS_HEADER*)G)->e_lfanew);
     auto* s=IMAGE_FIRST_SECTION(nt); int n=nt->FileHeader.NumberOfSections;
@@ -57,7 +56,6 @@ static void giveItem(uintptr_t player,int id){
     call<void>(G+0x6fa610,(void*)ctx,player,6);
 }
 
-// Silly stuff: resized spawns and low gravity.
 static bool scaleOn=false,gravityOn=false; static float zombieSize=2.0f,gravity=1.6f;
 
 // The game rolls a random size between two fields when a character finishes loading,
@@ -65,9 +63,9 @@ static bool scaleOn=false,gravityOn=false; static float zombieSize=2.0f,gravity=
 struct Resize{ uintptr_t obj,vtbl; float size; ULONGLONG until; };
 static std::vector<Resize> resizing;
 static void rigScale(uintptr_t o){
-    for(int off:{0xAB4,0xAB8,0xAC0,0xAC4})*(float*)(o+off)=zombieSize; // min, max, current, replicated
+    for(int off:{0xAB4,0xAB8,0xAC0,0xAC4})*(float*)(o+off)=zombieSize;
 }
-static void applyResizes(){ // once per game tick
+static void applyResizes(){
     static auto setScale=(void(*)(void*,const Vec3*))GetProcAddress((HMODULE)E_,"?SetLocalScale@IControlObject@@QEAAXAEBVvec3@@@Z");
     if(!setScale){ resizing.clear(); return; }
     ULONGLONG now=GetTickCount64();
@@ -117,6 +115,7 @@ static void explode(uintptr_t player){
 static bool alive(uintptr_t o){ return o&&rd(rd(o+8)+0xe8); }
 typedef uintptr_t(*Tick_t)(void*); static Tick_t oTick;
 #include "economy.h"
+#include "skills.h"
 // FOV goes through the engine's own exported functions. No magic addresses this time.
 static bool fovOn=false; static float fovValue=90;
 static void updateFov(uintptr_t level){
@@ -137,13 +136,39 @@ static void updateGravity(uintptr_t level){
     if(gravityOn){ Vec3 g{0,-gravity,0}; for(int i=0;i<3;i++)set((void*)level,i,&g); }
     enable((void*)level,gravityOn); applied=gravityOn;
 }
-static uintptr_t hkTick(void* self){ // runs on the game thread
+// Disco sun. The most important feature in this whole project.
+static bool discoOn=false,discoPink=false; static float discoSpeed=0.5f,discoBright=1.0f;
+typedef void(*SunSet_t)(void*,const Vec3*); static SunSet_t oSunSet;
+static Vec3 discoColour(){
+    float t=(float)((GetTickCount64()%100000)/1000.0)*discoSpeed*6.2831853f;
+    auto wave=[&](float shift){ return 0.5f+0.5f*sinf(t+shift); };
+    Vec3 c{wave(0),wave(2.094f),wave(4.189f)};
+    if(discoPink)c={1.0f, 0.1f+0.4f*wave(0), 0.45f+0.4f*wave(1.5f)};
+    c.x*=discoBright; c.y*=discoBright; c.z*=discoBright;
+    return c;
+}
+// The weather keeps repainting the sun behind our back, so we intercept the paintbrush.
+static void hkSunSet(void* level,const Vec3* wanted){
+    Vec3 c=discoColour(); oSunSet(level,discoOn?&c:wanted);
+}
+static void updateDisco(uintptr_t level){
+    static auto get=(Vec3*(*)(void*,Vec3*))GetProcAddress((HMODULE)E_,"?GetSunColor@ILevel@@QEAA?AVvec3@@XZ");
+    auto set=oSunSet;
+    static uintptr_t who=0; static Vec3 original{};
+    if((!discoOn&&!who)||!level||!get||!set)return;
+    if(!discoOn){ if(who==level)set((void*)level,&original); who=0; return; }
+    if(who!=level){ get((void*)level,&original); who=level; }
+    Vec3 c=discoColour();
+    set((void*)level,&c);
+}
+static uintptr_t hkTick(void* self){
     std::vector<Cmd> todo; { std::lock_guard<std::mutex> l(qlock); todo.swap(queue_); }
     if(!todo.empty()){
         uintptr_t player=rd(rd(G+0x1c16358)+0x780);
         uintptr_t level=rd(rd(rd(G+0x1c16348)+0x540)+0xb0);
         if(!level||!alive(player))status="Load into a save first";
         else for(auto& c:todo){
+            if(c.type==XP){ addXp(c.id,c.qty); continue; }
             if(c.type==MONEY||c.type==COINS){ int* w=wallet(c.type==MONEY?0x40:0x88); if(w)*w=c.qty; status=w?"Money set":"Player data not ready"; continue; }
             if(c.type==CRAFT){ status=fillCrafting(c.qty)?"Crafting items filled":"No crafting items found yet"; continue; }
             status="Spawned";
@@ -156,6 +181,7 @@ static uintptr_t hkTick(void* self){ // runs on the game thread
     updateFov(level); // after the game, so it can't overwrite us
     updateGravity(level);
     applyResizes();
+    updateDisco(level);
     return r;
 }
 

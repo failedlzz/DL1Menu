@@ -1,4 +1,3 @@
-// Standalone DL1 spawn menu. INSERT = menu, F2 = item, F3 = entity.
 // Offsets are for one game build. If an update breaks this, well... shit.
 #include <windows.h>
 #include <d3d11.h>
@@ -24,7 +23,6 @@ static int itemSel=0,entSel=0;
 static void spawnListItem(){ push({ITEM,(int)ITEMS[itemSel].id,itemQty,""}); }
 static void spawnListEntity(){ Cmd c{ENTITY,0,entQty,""}; snprintf(c.name,sizeof c.name,"%s",ENTITIES[entSel]); push(c); }
 
-// Scrollable dropdown with a search box.
 template<class F> static void picker(const char* label,int& sel,int count,ImGuiTextFilter& filter,F name){
     if(!ImGui::BeginCombo(label,name(sel),ImGuiComboFlags_HeightLarge))return;
     if(ImGui::IsWindowAppearing()){ filter.Clear(); ImGui::SetKeyboardFocusHere(); }
@@ -57,7 +55,6 @@ static void valueRow(const char* label,const char* button,int type,int& v){
     if(ImGui::Button(button))push({type,0,v,""});
     ImGui::PopID();
 }
-// Pink on black, keeping the stock ImGui widgets.
 static void pinkTheme(){
     ImGui::StyleColorsDark(); ImVec4* c=ImGui::GetStyle().Colors;
     const ImVec4 pink(1.0f,0.36f,0.68f,1),hot(1.0f,0.52f,0.78f,1),deep(0.55f,0.10f,0.34f,1),black(0.03f,0.02f,0.03f,0.96f),dim(0.16f,0.07f,0.12f,1);
@@ -80,6 +77,7 @@ static void pinkTheme(){
 #include "fly.h"
 #include "extras.h"
 #include "autofire.h"
+#include "teleport.h"
 #include "controls.h"
 static bool classic=false;
 static void itemSection(){
@@ -134,7 +132,6 @@ static void playerSection(){
     if(ImGui::Button("Explosion"))push({BOOM,0,1,""});
     ImGui::Checkbox("Rapid fire",&rapidFire);
 }
-// New look is only style settings, so "Classic look" restores stock ImGui shapes.
 static void applyShape(){
     ImGuiStyle& s=ImGui::GetStyle(); ImGuiStyle def; 
     s.WindowRounding=classic?def.WindowRounding:10; s.FrameRounding=s.GrabRounding=classic?0:6;
@@ -149,8 +146,24 @@ static void funSection(){
     ImGui::SeparatorText("Zombie size");
     ImGui::Checkbox("Resize spawns",&scaleOn); ImGui::SliderFloat("Size",&zombieSize,0.2f,4.0f,"%.2fx");
     ImGui::TextWrapped("Only changes things you spawn while this is ticked.");
+    ImGui::SeparatorText("Disco sun");
+    ImGui::Checkbox("Disco",&discoOn); ImGui::SameLine(); ImGui::Checkbox("Pink only",&discoPink);
+    ImGui::SliderFloat("Disco speed",&discoSpeed,0.1f,3,"%.1f");
+    ImGui::SliderFloat("Brightness",&discoBright,0.2f,5,"%.1f");
     ImGui::SeparatorText("Gravity");
     ImGui::Checkbox("Moon gravity",&gravityOn); ImGui::SliderFloat("Gravity",&gravity,0.5f,9.8f,"%.1f");
+}
+static void xpSection(){
+    static int skill=0,amount=1000;
+    ImGui::SeparatorText("Skill XP");
+    int n=skillCount(); if(!n){ ImGui::TextUnformatted("Waiting for skill data..."); return; }
+    for(int i=0;i<n;i++){
+        uintptr_t e=skillEntry(i); if(!e)continue;
+        char label[96]; snprintf(label,sizeof label,"Skill %d: XP %u, counters %u/%u",i,*(uint32_t*)(e+8),*(uint16_t*)(e+0x14),*(uint16_t*)(e+0x16));
+        if(ImGui::RadioButton(label,skill==i))skill=i;
+    }
+    if(ImGui::InputInt("XP to add",&amount,100,1000))amount=amount<1?1:(amount>100000?100000:amount);
+    if(ImGui::Button("Add XP"))push({XP,skill,amount,""});
 }
 static void draw(){
     applyShape();
@@ -159,13 +172,14 @@ static void draw(){
     ImGui::Text("Status: %s",status);
     ImGui::Checkbox("Classic look",&classic);
     ImGui::PushItemWidth(-130);
-    if(classic){ itemSection(); entitySection(); moneySection(); playerSection(); funSection(); ImGui::SeparatorText("Hotkeys"); drawBinds(); }
+    if(classic){ itemSection(); entitySection(); moneySection(); xpSection(); playerSection(); funSection(); ImGui::SeparatorText("Teleport"); drawTeleport(); ImGui::SeparatorText("Hotkeys"); drawBinds(); }
     else if(ImGui::BeginTabBar("tabs")){
         if(ImGui::BeginTabItem("Weapons & Items")){ itemSection(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Spawns")){ entitySection(); ImGui::EndTabItem(); }
-        if(ImGui::BeginTabItem("Inventory")){ moneySection(); ImGui::EndTabItem(); }
+        if(ImGui::BeginTabItem("Inventory")){ moneySection(); xpSection(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Player")){ playerSection(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Fun")){ funSection(); ImGui::EndTabItem(); }
+        if(ImGui::BeginTabItem("Teleport")){ drawTeleport(); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Hotkeys")){ drawBinds(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
@@ -185,6 +199,7 @@ static void saveSettings(){
     fprintf(f,"fovdeg %f\n",fovValue);
     fprintf(f,"rate %f\n",fireRate);
     for(int i=0;i<IM_ARRAYSIZE(binds);i++)fprintf(f,"key %d %d\n",i,binds[i].key);
+    for(auto& s:spots)fprintf(f,"spot %f %f %f %s\n",s.pos[0],s.pos[1],s.pos[2],s.name);
     for(int i:favItems)fprintf(f,"item %s\n",ITEMS[i].name);
     for(int i:favEnts)fprintf(f,"ent %s\n",ENTITIES[i]);
     fclose(f);
@@ -202,6 +217,7 @@ static void loadSettings(HMODULE self){
         else if(sscanf(line,"fovdeg %f",&fovValue)==1){}
         else if(sscanf(line,"rate %f",&fireRate)==1){}
         else if(!strncmp(line,"key ",4)){ int i,k; if(sscanf(line+4,"%d %d",&i,&k)==2&&i>=0&&i<IM_ARRAYSIZE(binds))binds[i].key=k; }
+        else if(!strncmp(line,"spot ",5)){ Spot s{}; if(sscanf(line+5,"%f %f %f %31[^\n]",&s.pos[0],&s.pos[1],&s.pos[2],s.name)==4)spots.push_back(s); }
         else if(!strncmp(line,"name ",5))snprintf(entName,sizeof entName,"%.255s",line+5);
         else if(!strncmp(line,"item ",5)){ for(int i=0;i<IM_ARRAYSIZE(ITEMS);i++)if(!strcmp(ITEMS[i].name,line+5)){ favItems.push_back(i); break; } }
         else if(!strncmp(line,"ent ",4)){ for(int i=0;i<IM_ARRAYSIZE(ENTITIES);i++)if(!strcmp(ENTITIES[i],line+4)){ favEnts.push_back(i); break; } }
@@ -221,10 +237,10 @@ static BOOL WINAPI hkClip(const RECT* r){ return oClip(menu?nullptr:r); }
 static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
     if(m==WM_KEYDOWN&&!(l&(1<<30))){
         if(w==VK_INSERT){menu=!menu;return 0;}
-        if(w==VK_F2)return 0; // handled by pollHotkeys
-        if(w==VK_F3)return 0; // handled by pollHotkeys
-        if(w==VK_F4)return 0; // handled by pollHotkeys
-        if(w==VK_F5)return 0; // handled by pollHotkeys
+        if(w==VK_F2)return 0;
+        if(w==VK_F3)return 0;
+        if(w==VK_F4)return 0;
+        if(w==VK_F5)return 0;
     }
     if(menu){ if(!(m>=WM_MOUSEFIRST&&m<=WM_MOUSELAST))ImGui_ImplWin32_WndProcHandler(h,m,w,l);
         if((m>=WM_MOUSEFIRST&&m<=WM_MOUSELAST&&m!=WM_LBUTTONUP&&m!=WM_RBUTTONUP&&m!=WM_MBUTTONUP)||m==WM_KEYDOWN||m==WM_CHAR||m==WM_INPUT)return DefWindowProcW(h,m,w,l); }
@@ -234,7 +250,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
 static DWORD WINAPI unloadThread(LPVOID){
     PostThreadMessageW(mouseThreadId,WM_QUIT,0,0);
     WaitForSingleObject(mouseThread,2000); CloseHandle(mouseThread);
-    Sleep(200); // one more game tick to put the FOV back
+    Sleep(200);
     MH_DisableHook(MH_ALL_HOOKS);
     Sleep(1000);
     MH_Uninitialize();
@@ -266,6 +282,7 @@ static HRESULT WINAPI hkPresent(IDXGISwapChain* sc,UINT a,UINT b){
         wasOpen=menu;
         pollHotkeys(!unloading&&GetForegroundWindow()==wnd);
         updateFly(GetForegroundWindow()==wnd);
+        updateTeleport(); if(spotsDirty){ saveSettings(); spotsDirty=false; }
         pollBinds(!unloading&&GetForegroundWindow()==wnd);
         updateBoost(!unloading&&!menu&&GetForegroundWindow()==wnd);
         updateAutoFire(!unloading&&!menu&&GetForegroundWindow()==wnd);
@@ -279,7 +296,7 @@ static HRESULT WINAPI hkPresent(IDXGISwapChain* sc,UINT a,UINT b){
         ID3D11RenderTargetView* old=nullptr; ID3D11DepthStencilView* ds=nullptr; ctx->OMGetRenderTargets(1,&old,&ds);
         ctx->OMSetRenderTargets(1,&rtv,nullptr); ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
         ctx->OMSetRenderTargets(1,&old,ds); if(old)old->Release(); if(ds)ds->Release(); rtv->Release();
-        if(reverted){ // menu is closed, mouse and cursor already handed back this frame
+        if(reverted){
             unloaded=true;
             SetWindowLongPtrW(wnd,GWLP_WNDPROC,(LONG_PTR)oldProc);
             ImGui_ImplDX11_Shutdown(); ImGui_ImplWin32_Shutdown(); ImGui::DestroyContext();
@@ -302,6 +319,7 @@ static DWORD WINAPI init(LPVOID self){
     initGame((uintptr_t)g,e);
     hookEconomy();
     findPatches();
+    if(void* sun=(void*)GetProcAddress(e,"?SetSunColor@ILevel@@QEAAXAEBVvec3@@@Z"))MH_CreateHook(sun,(void*)hkSunSet,(void**)&oSunSet);
     hookFly();
     MH_CreateHook(vt[8],(void*)hkPresent,(void**)&oPresent);
     MH_CreateHook((void*)SetCursorPos,(void*)hkSetPos,(void**)&oSetPos);

@@ -1,4 +1,3 @@
-// Fly mode. G toggles, WASD moves along the camera, SPACE up, SHIFT down.
 #pragma once
 static volatile uintptr_t flyObj=0;
 static bool flying=false;
@@ -20,7 +19,6 @@ static void hookFly(){
     if(MH_CreateHook(at,c,&tramp)==MH_OK)memcpy(c+sizeof code,&tramp,8);
 }
 
-// Call once per frame.
 static void updateFly(bool focused){
     static bool gWas=false,anchored=false; static float height=0; static uintptr_t last=0;
     auto down=[](int k){ return (GetAsyncKeyState(k)&0x8000)!=0; };

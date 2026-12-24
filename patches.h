@@ -60,7 +60,6 @@ static void setPatch(Patch& p,bool on){
     }
     VirtualProtect(p.at,p.len,old,&old); FlushInstructionCache(GetCurrentProcess(),p.at,p.len);
 }
-// One checkbox per label; a feature may need more than one patch, so all must be found.
 static void toggle(const char* label){
     bool found=true,on=false;
     for(auto& p:patches)if(!strcmp(p.label,label)){ found=found&&p.at; on=on||p.on; }

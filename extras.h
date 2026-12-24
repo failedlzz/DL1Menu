@@ -1,4 +1,3 @@
-// Speed and jump sliders, favourites, and saved settings.
 #pragma once
 struct Stat{ const char* label; float value,max; bool on; };
 static Stat speed={"Speed hack",1.5f,3,false};
@@ -6,7 +5,7 @@ static Stat jump ={"High jump",2,4,false};
 
 // The old speed/jump addresses were duds. Fly can move us just fine, so cheat that way:
 // see how far the game moved you this frame, then shove you a bit further.
-static void updateBoost(bool input){ // once per frame
+static void updateBoost(bool input){
     static float last[3]; static bool have=false; static uintptr_t lastObj=0; static ULONGLONG jumpUntil=0;
     uintptr_t o=flyObj;
     if((!speed.on&&!jump.on)||flying||!o||!readable(o+0xBC,12)){ have=false; return; }
@@ -29,7 +28,7 @@ static void drawStat(Stat& s){
     ImGui::PopID();
 }
 
-static std::vector<int> favItems,favEnts; // indexes into ITEMS / ENTITIES
+static std::vector<int> favItems,favEnts;
 
 template<class F> static void favourites(std::vector<int>& fav,int& sel,F name){
     ImGui::PushID(&fav);

@@ -9,7 +9,6 @@ static HWND rawWnd=nullptr;
 static LRESULT CALLBACK rawProc(HWND h,UINT m,WPARAM w,LPARAM l){
     if(m==WM_INPUT){
         RAWINPUT in; UINT size=sizeof in;
-        // call the original: our own hook blanks this data while the menu is open
         if(oRawData((HRAWINPUT)l,RID_INPUT,&in,&size,sizeof(RAWINPUTHEADER))!=(UINT)-1&&in.header.dwType==RIM_TYPEMOUSE){
             const RAWMOUSE& r=in.data.mouse; std::lock_guard<std::mutex> g(mlock);
             if(!(r.usFlags&MOUSE_MOVE_ABSOLUTE)){ mdx+=r.lLastX; mdy+=r.lLastY; }
@@ -30,13 +29,11 @@ static DWORD WINAPI rawThread(LPVOID){
     rawWnd=CreateWindowExW(0,wc.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,0,wc.hInstance,0);
     HHOOK lmb=SetWindowsHookExW(WH_MOUSE_LL,lmbHook,selfModule,0); // needs this message loop
     MSG msg; while(GetMessageW(&msg,0,0,0)>0)DispatchMessageW(&msg);
-    // WM_QUIT: tidy up so no window procedure is left pointing into this DLL
     if(lmb)UnhookWindowsHookEx(lmb);
     DestroyWindow(rawWnd); rawWnd=nullptr; UnregisterClassW(wc.lpszClassName,wc.hInstance);
     return 0;
 }
 
-// Called every frame. Borrows the raw mouse while open, gives it back on close.
 static void updateMouse(bool open,HWND game){
     static bool had=false; static RAWINPUTDEVICE saved; static bool haveSaved=false; static float x=0,y=0;
     if(!rawWnd)return;
@@ -46,7 +43,7 @@ static void updateMouse(bool open,HWND game){
     RECT rc; GetClientRect(game,&rc);
     if(open){
         if(!had){ x=(rc.right)*0.5f; y=(rc.bottom)*0.5f; std::lock_guard<std::mutex> g(mlock); mdx=mdy=0; mwheel=0; mclicks.clear(); }
-        if(!found||cur.hwndTarget!=rawWnd){ // first frame, or the game re-registered
+        if(!found||cur.hwndTarget!=rawWnd){
             if(found){ saved=cur; haveSaved=true; }
             RAWINPUTDEVICE mine{1,2,RIDEV_INPUTSINK,rawWnd}; RegisterRawInputDevices(&mine,1,sizeof mine);
         }

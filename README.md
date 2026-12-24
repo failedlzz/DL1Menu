@@ -75,4 +75,17 @@ Rebuilt using an existing DL1 spawner and two other internals as reference. Uses
 Added a new FUN tab which features the following:
 
 - Entity scale (entities which are spawned by the menu, not world entities)
-- Gravity options (only 2 options right now being moon gravity and a custom gravity slider) (send those zombies into space!)
+- Gravity options (only 2 options right now being moon gravity and a custom gravity slider) (send those zombies into space)
+
+## VERSION 2.1 UPDATE:
+
+- Added XP granting to the Inventory tab
+- Added a sun colour changer to the Fun tab (currently unstable and I'm working on a fix)
+- Entities now properly scale (they were unstable before)
+- Gravity now works fully and defaults to moon gravity when toggled but can be changed
+
+## TO DO FOR VERSION 2.2:
+
+- Properly name the skills in the Inventory menu so you know what you're adding XP to
+- Fix the sun colour changer so it works consistently rather than not at all
+- Work out how the game writes XP to agility (skill 3) and why adding XP normally doesn't work

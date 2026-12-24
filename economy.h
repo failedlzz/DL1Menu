@@ -10,7 +10,6 @@ static bool readable(uintptr_t p,size_t n){
 }
 static uintptr_t safe(uintptr_t p){ return readable(p,8)?*(uintptr_t*)p:0; }
 static uintptr_t ecoData(){ return ecoPlayer?safe(ecoPlayer+0x938):0; }
-// which: 0x40 = money, 0x88 = Hellraid cash
 static int* wallet(int which){
     uintptr_t d=ecoData(), w=d?safe(d+which):0;
     return w&&readable(w+0x40,4)?(int*)(w+0x40):nullptr;

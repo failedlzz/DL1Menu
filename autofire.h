@@ -13,14 +13,14 @@ static LRESULT CALLBACK lmbHook(int code,WPARAM w,LPARAM l){
 }
 static void clickButton(DWORD flag){ INPUT in{}; in.type=INPUT_MOUSE; in.mi.dwFlags=flag; SendInput(1,&in,sizeof in); }
 
-static void updateAutoFire(bool allowed){ // once per frame
+static void updateAutoFire(bool allowed){
     static bool running=false,down=true; static ULONGLONG next=0;
     if(!(autoFire&&allowed&&lmbHeld)){
         if(running&&down)clickButton(MOUSEEVENTF_LEFTUP); // never leave a fake press stuck, or you swing forever
         running=false; return;
     }
     ULONGLONG now=GetTickCount64(), half=(ULONGLONG)(500.0f/(fireRate<1?1:fireRate));
-    if(!running){ running=true; down=true; next=now+half; return; } // your real press is the first shot
+    if(!running){ running=true; down=true; next=now+half; return; }
     if(now<next)return;
     down=!down; clickButton(down?MOUSEEVENTF_LEFTDOWN:MOUSEEVENTF_LEFTUP); next=now+half;
 }
