@@ -43,16 +43,27 @@ static void inventoryPage(){
         valueRow("Crafting amount","Fill crafting items",CRAFT,craft);
     });
     Card("Crafting and locks",[]{ toggle("Free crafting"); toggle("No crafting waste"); toggle("Instant lockpicking"); });
-    Card("Skill XP",[]{
-        static int skill=0,amount=1000;
+    Card("Skills",[]{
+        static int skill=0,amount=1000; static ULONGLONG sure=0;
         int n=skillCount(); if(!n){ ImGui::TextUnformatted("Waiting for skill data..."); return; }
+        if(n>8)n=8;
         for(int i=0;i<n;i++){
             uintptr_t e=skillEntry(i); if(!e)continue;
-            char label[96]; snprintf(label,sizeof label,"Skill %d%s: XP %u, counters %u/%u",i,i==3?" (Survivor)":"",*(uint32_t*)(e+8),*(uint16_t*)(e+0x14),*(uint16_t*)(e+0x16));
+            ImGui::PushID(i);
+            if(ImGui::Button("Max"))maxSkill(i);
+            ImGui::SameLine();
+            char label[96]; snprintf(label,sizeof label,"%s: %u / %d XP",SKILLS[i].name,*(uint32_t*)(e+8),SKILLS[i].maxXp);
             if(ImGui::RadioButton(label,skill==i))skill=i;
+            ImGui::PopID();
         }
-        if(ImGui::InputInt("XP to add",&amount,100,1000))amount=amount<1?1:(amount>100000?100000:amount);
-        if(ImGui::Button("Add XP"))push({XP,skill,amount,""});
+        bool armed=GetTickCount64()<sure; // two clicks, because there's no undo
+        if(ImGui::Button(armed?"Click again to max everything":"Max all",ImVec2(-1,0))){
+            if(armed){ for(int i=0;i<n;i++)maxSkill(i); sure=0; }
+            else sure=GetTickCount64()+3000;
+        }
+        ImGui::Separator();
+        if(ImGui::InputInt("XP to add",&amount,100,1000))amount=amount<1?1:(amount>SKILLS[skill].maxXp?SKILLS[skill].maxXp:amount);
+        if(ImGui::Button("Add to selected"))push({XP,skill,amount,""});
     });
 }
 static void playerPage(){

@@ -8,11 +8,15 @@ It's made for offline play. Please don't use it on other people.
 
 - Spawn items and entities (by ID/name or from a searchable list, with favourites)
 - Set money, Hellraid cash and crafting item amounts
+- Add XP to any skill, or max them one by one or all at once
 - Free crafting, no crafting waste, instant lockpicking
 - God mode, unlimited ammo, shoot without ammo, rapid fire, no recoil
 - Unbreakable melee, weapon duplication, weapons in safe zones
 - No grabs, unlimited breath, infinite grapple
 - Fly mode, speed hack, high jump, FOV changer
+- Teleport to preset locations or your own saved spots
+- Zombie resizing and custom gravity
+- Watermark and an on screen list of what's turned on
 - Hold to fire (might be broken with melee weapons)
 - Rebindable hotkeys, all cheats off and unload buttons
 
@@ -60,9 +64,11 @@ Start the game, load your save and inject the DLL. Back up your save first.
 - F8: speed hack
 - F9: high jump
 - F11: hold to fire
+- Home: save a teleport spot
+- Page Down: teleport to the selected spot
 - End: all cheats off
 
-F6 to F11 and End can be changed in the Hotkeys tab. Holding F2-F5 keeps spawning.
+F6 to F11, End, Home and Page Down can be changed on the Settings page. Holding F2-F5 keeps spawning.
 
 Settings are saved to `LzInternal.ini` next to the DLL.
 
@@ -99,6 +105,14 @@ Added a new FUN tab which features the following:
 - Both the watermark and the module list can be toggled on the settings page
 - Unload button moved to the settings page
 - Stability fixes to stop crashes that occured when entering the elevator in the tower
+
+## VERSION 2.3:
+
+- Skills are now properly named, with a Max button for each and a Max all button
+- Added teleporting, with preset locations (The Tower, Rais and both sides of the bridge) and your own saved spots, both showing co-ordinates
+- Made the watermark simpler
+- Removed the sun colour changer because it never worked
+- Cleaned up the code and split it into separate files
 
 ## TO DO FOR VERSION 3.0:
 

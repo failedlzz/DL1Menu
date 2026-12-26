@@ -66,7 +66,7 @@ static void revertAll(){
 static void updateFeatures(bool focused){
     bool live=focused&&!unloading, playing=live&&!menu;
     pollHotkeys(live); pollBinds(live);
-    updateFly(focused); updateTeleport(); updateBoost(playing); updateAutoFire(playing);
+    updateFly(focused); updateTeleport(); updateBoost(playing); updateAutoFire(playing); if(!unloading)updateMaxQueue();
     static bool menuWas=false;
     if(spotsDirty||(menuWas&&!menu)){ saveSettings(); spotsDirty=false; }
     menuWas=menu;

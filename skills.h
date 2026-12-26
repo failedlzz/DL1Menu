@@ -20,3 +20,19 @@ static void addXp(int category,int amount){
     bool ok=((AddXp_t)(G+0xC3F3F0))(skillData(),amount,true,&cat,cat==3); // survivor XP needs the secret handshake
     status=ok?"XP added":"XP refused (maxed or locked)";
 }
+
+struct SkillInfo{ const char* name; int maxXp; };
+static const SkillInfo SKILLS[]={ // order matches the game's list
+    {"Night Hunter",3687500},{"Agility",259800},{"Power",856050},{"Survivor",2000000},
+    {"Trust",3750},{"Legend Level",789230000},{"Driver",285500},{"Hellraid",485000}};
+
+// One skill every half second. Dumping every level-up into one frame is asking for it.
+static std::vector<int> maxQueue;
+static void maxSkill(int i){ if(i>=0&&i<8)maxQueue.push_back(i); }
+static void updateMaxQueue(){
+    static ULONGLONG next=0;
+    if(maxQueue.empty()||GetTickCount64()<next)return;
+    int i=maxQueue.front(); maxQueue.erase(maxQueue.begin());
+    push({XP,i,SKILLS[i].maxXp,""}); // the game caps it, so overshooting is fine
+    next=GetTickCount64()+500;
+}
