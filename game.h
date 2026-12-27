@@ -1,7 +1,7 @@
 #pragma once
 #include <cmath>
 struct Vec3{float x,y,z;};
-enum{ITEM,ENTITY,BOOM,MONEY,COINS,CRAFT,XP};
+enum{ITEM,ENTITY,BOOM,MONEY,COINS,CRAFT,XP,AMMO};
 struct Cmd{int type,id,qty;char name[256];};
 static std::mutex qlock; static std::vector<Cmd> queue_;
 static const char* status="Ready";
@@ -136,6 +136,18 @@ static void updateGravity(uintptr_t level){
     if(gravityOn){ Vec3 g{0,-gravity,0}; for(int i=0;i<3;i++)set((void*)level,i,&g); }
     enable((void*)level,gravityOn); applied=gravityOn;
 }
+// The game has its own "refill stamina" function. We just call it. Obsessively.
+static bool staminaOn=false;
+static void updateStamina(){
+    if(!staminaOn)return;
+    uintptr_t world=rd(rd(rd(G+0x1c16348)+0x540)+0xb8);
+    if(!world||!rd(world+0x50))return;
+    uintptr_t sm=rd(rd(world+0x58)+0x1340); if(!sm)return;
+    const uint8_t expect[]={0x40,0x53,0x48,0x83,0xEC,0x20};
+    if(memcmp((void*)(G+0xcf0040),expect,sizeof expect))return; // different game version, don't poke it
+    call<void>(G+0xcf0040,sm);
+    *(uint8_t*)(sm+0x20)=0; // no more being "exhausted"
+}
 static uintptr_t hkTick(void* self){
     std::vector<Cmd> todo; { std::lock_guard<std::mutex> l(qlock); todo.swap(queue_); }
     if(!todo.empty()){
@@ -144,6 +156,7 @@ static uintptr_t hkTick(void* self){
         if(!level||!alive(player))status="Load into a save first";
         else for(auto& c:todo){
             if(c.type==XP){ addXp(c.id,c.qty); continue; }
+            if(c.type==AMMO){ status=fillAmmo(c.qty)?"Ammo filled":"No ammo found"; continue; }
             if(c.type==MONEY||c.type==COINS){ int* w=wallet(c.type==MONEY?0x40:0x88); if(w)*w=c.qty; status=w?"Money set":"Player data not ready"; continue; }
             if(c.type==CRAFT){ status=fillCrafting(c.qty)?"Crafting items filled":"No crafting items found yet"; continue; }
             status="Spawned";
@@ -156,6 +169,7 @@ static uintptr_t hkTick(void* self){
     updateFov(level); // after the game, so it can't overwrite us
     updateGravity(level);
     applyResizes();
+    updateStamina();
     return r;
 }
 

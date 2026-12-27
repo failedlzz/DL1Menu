@@ -15,6 +15,7 @@ static void drawList(ImDrawList* d){
     for(auto& p:patches)if(p.on)add(p.label);
     if(rapidFire)add("Rapid fire");
     if(autoFire)add("Hold to fire");
+    if(staminaOn)add("Unlimited stamina");
     if(flying)add("Fly");
     if(speed.on)add("Speed hack");
     if(jump.on)add("High jump");

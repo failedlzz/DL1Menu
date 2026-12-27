@@ -25,6 +25,43 @@ static int fillCrafting(int amount){
     return done;
 }
 
+// Ask the game what an object is, using the class names it left lying around.
+static const char* className(uintptr_t obj){
+    uintptr_t vt=safe(obj), col=vt?safe(vt-8):0;
+    if(!col||!readable(col,24)||*(uint32_t*)col!=1)return "";
+    uintptr_t name=G+*(uint32_t*)(col+0xC)+0x10;
+    return readable(name,64)?(const char*)name:"";
+}
+// Walks every list in your inventory and only touches things that call themselves ammo.
+static int fillAmmo(int amount){
+    uintptr_t d=ecoData(); int done=0;
+    if(!d)return 0;
+    for(int off=0x20;off<=0x140;off+=8){
+        uintptr_t list=safe(d+off);
+        if(!list||!readable(list+0x40,10))continue;
+        short n=*(short*)(list+0x48); uintptr_t arr=*(uintptr_t*)(list+0x40);
+        if(n<=0||n>512||!readable(arr,8))continue;
+        const char* listName=className(list); bool ammoList=strstr(listName,"Ammo")!=nullptr;
+        if(strstr(listName,"InventoryAmmo")){ // not items at all: 16 bytes each of type, count, item pointer
+            for(int i=0;i<n&&readable(arr+i*16,16);i++){
+                uintptr_t e=arr+i*16, item=safe(e+8); int& count=*(int*)(e+4);
+                if(count<0||count>1000000000)continue;
+                count=amount; done++;
+                if(item&&readable(item+0x40,4)){ int& shown=*(int*)(item+0x40); if(shown>=0&&shown<=1000000000)shown=amount; }
+            }
+            continue;
+        }
+        for(int i=0;i<n;i++){
+            uintptr_t item=safe(arr+i*8); if(!item||!readable(item+0x40,4))continue;
+            const char* kind=className(item);
+            if(!*kind||(!ammoList&&!strstr(kind,"Ammo")))continue;
+            int& count=*(int*)(item+0x40);
+            if(count>=0&&count<=1000000000){ count=amount; done++; } // anything else isn't a count
+        }
+    }
+    return done;
+}
+
 static void hookEconomy(){
     const uint8_t pat[]={0x4C,0x8B,0x06,0x48,0x8D,0x54,0x24,0x78,0x48,0x8B,0xCE,0x48,0x8B,0xF8};
     auto* nt=(IMAGE_NT_HEADERS*)(G+((IMAGE_DOS_HEADER*)G)->e_lfanew);

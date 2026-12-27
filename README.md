@@ -114,7 +114,17 @@ Added a new FUN tab which features the following:
 - Removed the sun colour changer because it never worked
 - Cleaned up the code and split it into separate files
 
-## TO DO FOR VERSION 3.0:
+## VERSION 2.4:
 
-- Add world modifier options (I need more work learning how the game controls weather and the colour of the sun)
-- More entity scaling options (scaling on all axises rather than just a fixed size increase)
+- Scrapped version 3.0 features entirely
+- Added the ability to refill ammo under the Inventory tab
+- Added infinite stamina (unstable but works for now)
+
+## As of the 29th of December 2026, this project will come to a halt as I won't be home to continue it. Once I have returned, I will be adding the features that I've had planned for quite a bit
+
+## FEATURES PLANNED FOR VERSION 2.5:
+
+- Add more stuff to the Fun tab
+- Repair melee weapon without the use of unbreakable melee
+- Other stupid things
+- More features will probably come up once I return home but for now, the project will stay as is

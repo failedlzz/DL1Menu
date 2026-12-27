@@ -42,6 +42,10 @@ static void inventoryPage(){
         valueRow("Hellraid cash","Set Hellraid cash",COINS,coins);
         valueRow("Crafting amount","Fill crafting items",CRAFT,craft);
     });
+    Card("Ammo",[]{
+        static int ammo=999;
+        valueRow("Ammo amount","Fill ammo",AMMO,ammo);
+    });
     Card("Crafting and locks",[]{ toggle("Free crafting"); toggle("No crafting waste"); toggle("Instant lockpicking"); });
     Card("Skills",[]{
         static int skill=0,amount=1000; static ULONGLONG sure=0;
@@ -67,7 +71,7 @@ static void inventoryPage(){
     });
 }
 static void playerPage(){
-    Card("Survival",[]{ toggle("God mode"); toggle("No grabs"); toggle("Unlimited breath"); toggle("Infinite grapple"); });
+    Card("Survival",[]{ toggle("God mode"); toggle("No grabs"); toggle("Unlimited breath"); toggle("Infinite grapple"); Toggle("Unlimited stamina",&staminaOn); });
     Card("Weapons",[]{
         toggle("Unlimited ammo"); toggle("Shoot without ammo"); toggle("No recoil"); Toggle("Rapid fire",&rapidFire);
         toggle("Unbreakable melee"); toggle("Weapons in safe zones"); toggle("Weapon duplication");
